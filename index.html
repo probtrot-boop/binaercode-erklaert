@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Binärcode einfach erklärt</title>
+<style>
+  :root{
+    --bg:#f6f3ec; --card:#ffffff; --ink:#24324a; --muted:#5d6b82;
+    --on:#ffc93c; --on-glow:rgba(255,201,60,.55); --off:#cfd5df;
+    --accent:#3b6fd8; --good:#2e9d5b; --bad:#d2483c; --radius:18px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;font-size:18px}
+  header{text-align:center;padding:2.2rem 1rem 1rem}
+  header h1{font-size:clamp(1.8rem,5vw,2.7rem);margin:.2rem 0}
+  header p{color:var(--muted);margin:.3rem auto;max-width:36rem}
+  nav{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;padding:.5rem 1rem 1rem;position:sticky;top:0;background:var(--bg);z-index:5}
+  nav a{text-decoration:none;color:var(--ink);background:var(--card);border-radius:999px;padding:.35rem .9rem;font-size:.95rem;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  nav a:hover{background:var(--on)}
+  main{max-width:860px;margin:0 auto;padding:0 1rem 3rem}
+  section{background:var(--card);border-radius:var(--radius);padding:1.5rem 1.4rem;margin:1.2rem 0;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+  h2{margin:.1rem 0 .6rem;font-size:1.5rem}
+  .step{display:inline-block;background:var(--accent);color:#fff;border-radius:999px;width:2rem;height:2rem;text-align:center;line-height:2rem;font-size:1rem;margin-right:.4rem;vertical-align:middle}
+  .tip{background:#eef4ff;border-left:5px solid var(--accent);padding:.7rem 1rem;border-radius:10px;margin:1rem 0}
+  button{font:inherit;cursor:pointer;border:none;border-radius:12px;padding:.55rem 1.1rem;background:var(--accent);color:#fff}
+  button.secondary{background:#e6eaf1;color:var(--ink)}
+  button:active{transform:scale(.97)}
+
+  /* Lampen */
+  .lamps{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin:1rem 0}
+  .lamp{display:flex;flex-direction:column;align-items:center;gap:.3rem;background:none;color:var(--ink);padding:0}
+  .bulb{width:56px;height:56px;border-radius:50%;background:var(--off);border:4px solid #b7bfcc;transition:all .2s;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:1.3rem;color:#7a8597}
+  .lamp.on .bulb{background:var(--on);border-color:#e8a800;box-shadow:0 0 22px 6px var(--on-glow);color:#5a4100}
+  .value{font-weight:700;font-size:1.05rem;background:#eef1f6;border-radius:8px;padding:0 .45rem;min-width:2.4rem;text-align:center}
+  .lamp.on .value{background:var(--on)}
+  .bitrow{font-family:ui-monospace,Consolas,monospace;font-size:1.7rem;letter-spacing:.35rem;text-align:center;margin:.4rem 0}
+  .sum{text-align:center;font-size:1.25rem;min-height:2rem}
+  .sum b{font-size:1.7rem;color:var(--accent)}
+  .single{display:flex;gap:2rem;justify-content:center;align-items:center;flex-wrap:wrap;margin:1rem 0}
+  .single .bulb{width:80px;height:80px;font-size:2rem}
+  .big{font-size:1.3rem;text-align:center}
+
+  .goal{text-align:center;font-size:1.3rem;margin:.5rem 0}
+  .goal b{font-size:2rem;color:var(--bad)}
+  .feedback{text-align:center;font-weight:700;min-height:1.8rem;font-size:1.15rem}
+  .feedback.good{color:var(--good)} .feedback.bad{color:var(--bad)}
+  .score{text-align:center;color:var(--muted)}
+
+  .options{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin:.8rem 0}
+  .options button{min-width:4.5rem;font-size:1.2rem}
+  .center{text-align:center}
+
+  table{border-collapse:collapse;margin:.8rem auto;font-size:1rem}
+  td,th{padding:.3rem .7rem;border-bottom:1px solid #e6eaf1;text-align:center}
+  td.code{font-family:ui-monospace,Consolas,monospace;letter-spacing:.15rem}
+  input[type=text]{font:inherit;padding:.5rem .8rem;border-radius:12px;border:2px solid #cfd5df;width:min(100%,20rem)}
+  .letters{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;margin-top:1rem}
+  .letter{background:#f2f5fa;border-radius:12px;padding:.5rem .7rem;text-align:center}
+  .letter .ch{font-size:1.5rem;font-weight:700}
+  .letter .bits{font-family:ui-monospace,Consolas,monospace;font-size:.95rem;letter-spacing:.08rem}
+  .letter .num{color:var(--muted);font-size:.85rem}
+  .minilamps{display:flex;gap:2px;justify-content:center;margin:.25rem 0}
+  .minilamps span{width:11px;height:11px;border-radius:50%;background:var(--off)}
+  .minilamps span.on{background:var(--on);box-shadow:0 0 5px var(--on-glow)}
+  .secret{font-family:ui-monospace,Consolas,monospace;background:#24324a;color:#ffe08a;padding:.8rem;border-radius:12px;text-align:center;line-height:2;word-spacing:.6rem}
+  footer{text-align:center;color:var(--muted);font-size:.85rem;padding:1rem}
+  @media (max-width:520px){ .bulb{width:42px;height:42px;font-size:1rem} .lamps{gap:.35rem} .value{font-size:.85rem;min-width:1.9rem} }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>💡 Binärcode – die Sprache der Computer</h1>
+  <p>Computer kennen nur zwei Dinge: <b>an</b> und <b>aus</b>. Trotzdem können sie damit Zahlen, Buchstaben, Bilder und Musik speichern. Wie das geht, findest du hier heraus – zum Anklicken und Ausprobieren.</p>
+</header>
+
+<nav>
+  <a href="#s1">1 · Eine Lampe</a>
+  <a href="#s2">2 · Lampenreihe</a>
+  <a href="#s3">3 · Zählen</a>
+  <a href="#s4">4 · Zahlen-Spiel</a>
+  <a href="#s5">5 · Quiz</a>
+  <a href="#s6">6 · Buchstaben</a>
+  <a href="#s7">7 · Geheimbotschaft</a>
+</nav>
+
+<main>
+
+<!-- 1 -->
+<section id="s1">
+  <h2><span class="step">1</span>Eine Lampe: an oder aus</h2>
+  <p>Stell dir eine Lampe vor. Sie kann nur <b>an</b> oder <b>aus</b> sein – mehr nicht. Computer schreiben dafür:</p>
+  <div class="single">
+    <div class="center"><div class="lamp"><div class="bulb">0</div></div><div>aus = <b>0</b></div></div>
+    <div class="center"><div class="lamp on"><div class="bulb">1</div></div><div>an = <b>1</b></div></div>
+  </div>
+  <p>So eine einzelne 0 oder 1 heißt <b>Bit</b>. Im Computer sind das winzige elektrische Schalter: Strom fließt (1) oder Strom fließt nicht (0).</p>
+  <div class="center"><button id="singleBtn" class="secondary">Probier's: Lampe schalten</button></div>
+  <div class="single"><div class="lamp" id="singleLamp"><div class="bulb">0</div></div></div>
+  <div class="tip">Mit <b>einer</b> Lampe kann man nur zwei Dinge sagen, z.&nbsp;B. „Ja“ oder „Nein“. Für mehr brauchen wir <b>mehrere Lampen nebeneinander</b>.</div>
+</section>
+
+<!-- 2 -->
+<section id="s2">
+  <h2><span class="step">2</span>Die Lampenreihe: jede Lampe hat einen Wert</h2>
+  <p>Jetzt stellen wir 8 Lampen nebeneinander. Jede Lampe hat eine Zahl auf ihrem Schild. <b>Ganz rechts steht die 1, und jede Lampe links daneben ist doppelt so viel wert:</b> 1, 2, 4, 8, 16, 32, 64, 128.</p>
+  <p>Die Regel ist ganz einfach: <b>Zähle die Schilder aller Lampen zusammen, die an sind.</b> Klick auf die Lampen!</p>
+  <div class="lamps" id="lampsMain"></div>
+  <div class="bitrow" id="bitsMain">00000000</div>
+  <div class="sum" id="sumMain"></div>
+  <div class="center"><button class="secondary" id="resetMain">Alle aus</button></div>
+  <div class="tip">Beispiel: Lampen <b>8</b>, <b>2</b> und <b>1</b> sind an → 8 + 2 + 1 = <b>11</b>. Im Binärcode schreibt man das <b>1011</b> (die Nullen vorne darf man weglassen).</div>
+</section>
+
+<!-- 3 -->
+<section id="s3">
+  <h2><span class="step">3</span>Zählen wie ein Computer</h2>
+  <p>Schau zu, wie ein Computer mit 4 Lampen von 0 bis 15 zählt. Fällt dir ein Muster auf?</p>
+  <div class="lamps" id="lampsCount"></div>
+  <div class="bitrow" id="bitsCount">0000</div>
+  <div class="sum" id="sumCount"></div>
+  <div class="center"><button id="countBtn">▶ Zählen starten</button></div>
+  <div class="tip">Das Muster: Die <b>rechte Lampe</b> blinkt bei jedem Schritt um. Die zweite wechselt nur jedes 2. Mal, die dritte jedes 4. Mal, die vierte jedes 8. Mal. Und mit 4 Lampen schafft man genau <b>16 verschiedene Zahlen</b> (0 bis 15).</div>
+</section>
+
+<!-- 4 -->
+<section id="s4">
+  <h2><span class="step">4</span>Zahlen-Spiel: Schalte die richtige Zahl!</h2>
+  <p>Mach genau die Lampen an, die zusammen die Zielzahl ergeben. <b>Tipp:</b> Fang links bei der größten Lampe an, die noch passt.</p>
+  <div class="goal">Zielzahl: <b id="goalNum">0</b></div>
+  <div class="lamps" id="lampsGame"></div>
+  <div class="sum" id="sumGame"></div>
+  <div class="feedback" id="fbGame"></div>
+  <div class="center">
+    <button id="nextGame">Neue Zahl</button>
+    <select id="levelGame" style="font:inherit;padding:.5rem;border-radius:12px;margin-left:.4rem">
+      <option value="4">Leicht (bis 15)</option>
+      <option value="5">Mittel (bis 31)</option>
+      <option value="8">Profi (bis 255)</option>
+    </select>
+  </div>
+  <p class="score" id="scoreGame">Geschafft: 0</p>
+</section>
+
+<!-- 5 -->
+<section id="s5">
+  <h2><span class="step">5</span>Quiz: Welche Zahl ist das?</h2>
+  <p>Hier siehst du nur Nullen und Einsen. Welche Zahl ist gemeint? Die Schilder helfen dir.</p>
+  <div class="lamps" id="lampsQuiz"></div>
+  <div class="bitrow" id="bitsQuiz"></div>
+  <div class="options" id="optQuiz"></div>
+  <div class="feedback" id="fbQuiz"></div>
+  <div class="center"><button id="nextQuiz" class="secondary">Nächste Frage</button></div>
+  <p class="score" id="scoreQuiz">Richtig: 0 von 0</p>
+</section>
+
+<!-- 6 -->
+<section id="s6">
+  <h2><span class="step">6</span>Buchstaben als Binärcode</h2>
+  <p>Computer speichern auch Buchstaben als Zahlen. Dafür gibt es eine Tabelle, die alle Computer kennen (sie heißt <b>ASCII</b>). Darin hat jeder Buchstabe eine Nummer, zum Beispiel <b>A = 65</b>, <b>B = 66</b>, <b>C = 67</b> … Und jede Nummer wird mit <b>8 Lampen</b> (8 Bits) gespeichert.</p>
+  <table>
+    <tr><th>Buchstabe</th><th>Nummer</th><th>Binärcode</th></tr>
+    <tr><td>A</td><td>65</td><td class="code">01000001</td></tr>
+    <tr><td>B</td><td>66</td><td class="code">01000010</td></tr>
+    <tr><td>a</td><td>97</td><td class="code">01100001</td></tr>
+  </table>
+  <p>Schreib deinen Namen und schau, wie er für einen Computer aussieht:</p>
+  <div class="center"><input type="text" id="nameInput" maxlength="16" value="Lena" aria-label="Dein Name"></div>
+  <div class="letters" id="lettersOut"></div>
+  <div class="tip">Großbuchstaben und Kleinbuchstaben haben verschiedene Nummern. Vergleiche mal <b>A</b> und <b>a</b>: Nur eine einzige Lampe (die 32) ist anders!<br>Umlaute wie ä, ö, ü und ß stehen nicht in dieser alten Tabelle – sie werden hier deshalb übersprungen.</div>
+</section>
+
+<!-- 7 -->
+<section id="s7">
+  <h2><span class="step">7</span>Knack die Geheimbotschaft!</h2>
+  <p>Jemand hat dir eine Nachricht in Binärcode geschickt. Rechne jede Achtergruppe in eine Zahl um und suche den Buchstaben in der Tabelle (A = 65, B = 66, … Z = 90).</p>
+  <div class="secret" id="secretBits"></div>
+  <details style="margin-top:1rem">
+    <summary style="cursor:pointer"><b>Hilfe: Buchstaben-Tabelle A–Z</b></summary>
+    <table id="azTable"></table>
+  </details>
+  <p class="center" style="margin-top:1rem">
+    <input type="text" id="secretGuess" placeholder="Deine Lösung" aria-label="Lösung">
+    <button id="checkSecret">Prüfen</button>
+  </p>
+  <div class="feedback" id="fbSecret"></div>
+  <div class="center"><button class="secondary" id="newSecret">Andere Botschaft</button></div>
+</section>
+
+<section>
+  <h2>🧠 Das Wichtigste in Kürze</h2>
+  <ul>
+    <li>Ein <b>Bit</b> ist eine einzige 0 oder 1 – wie eine Lampe aus oder an.</li>
+    <li>Im Binärcode ist jede Stelle <b>doppelt so viel wert</b> wie die rechts daneben: 1, 2, 4, 8, 16, 32, 64, 128.</li>
+    <li>Um eine Binärzahl zu lesen, zählst du die Werte aller <b>Einsen</b> zusammen.</li>
+    <li><b>8 Bits</b> nennt man ein <b>Byte</b>. Damit kann man Zahlen von 0 bis 255 speichern – oder einen Buchstaben.</li>
+  </ul>
+</section>
+
+</main>
+
+<footer>Zum Ausprobieren und Teilen · funktioniert ohne Internetverbindung</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+/* --- Hilfsfunktion: Lampenreihe bauen --- */
+function buildLamps(container, n, onChange, clickable = true){
+  container.innerHTML = "";
+  const lamps = [];
+  for(let i = n - 1; i >= 0; i--){
+    const v = 2 ** i;
+    const el = document.createElement(clickable ? "button" : "div");
+    el.className = "lamp";
+    el.innerHTML = `<div class="bulb">0</div><div class="value">${v}</div>`;
+    el.dataset.v = v;
+    if(clickable){
+      el.setAttribute("aria-label", `Lampe mit Wert ${v}`);
+      el.addEventListener("click", () => { setLamp(el, !el.classList.contains("on")); onChange && onChange(); });
+    }
+    container.appendChild(el); lamps.push(el);
+  }
+  return lamps;
+}
+function setLamp(el, on){ el.classList.toggle("on", on); el.querySelector(".bulb").textContent = on ? "1" : "0"; }
+function setNumber(lamps, num){ lamps.forEach(l => setLamp(l, (num & +l.dataset.v) !== 0)); }
+function readLamps(lamps){ return lamps.reduce((s,l) => s + (l.classList.contains("on") ? +l.dataset.v : 0), 0); }
+function bitString(lamps){ return lamps.map(l => l.classList.contains("on") ? "1" : "0").join(""); }
+function explain(lamps){
+  const on = lamps.filter(l => l.classList.contains("on")).map(l => l.dataset.v);
+  const total = readLamps(lamps);
+  if(on.length === 0) return `Alle Lampen aus = <b>0</b>`;
+  if(on.length === 1) return `= <b>${total}</b>`;
+  return `${on.join(" + ")} = <b>${total}</b>`;
+}
+const toBin = (n, len) => n.toString(2).padStart(len, "0");
+
+/* --- 1: einzelne Lampe --- */
+$("singleBtn").onclick = () => { const l = $("singleLamp"); setLamp(l, !l.classList.contains("on")); };
+
+/* --- 2: Hauptreihe --- */
+const mainLamps = buildLamps($("lampsMain"), 8, updateMain);
+function updateMain(){ $("bitsMain").textContent = bitString(mainLamps); $("sumMain").innerHTML = explain(mainLamps); }
+$("resetMain").onclick = () => { setNumber(mainLamps, 0); updateMain(); };
+updateMain();
+
+/* --- 3: Zählen --- */
+const countLamps = buildLamps($("lampsCount"), 4, null, false);
+let countTimer = null, countVal = 0;
+function showCount(){ setNumber(countLamps, countVal); $("bitsCount").textContent = bitString(countLamps); $("sumCount").innerHTML = explain(countLamps); }
+$("countBtn").onclick = () => {
+  if(countTimer){ clearInterval(countTimer); countTimer = null; $("countBtn").textContent = "▶ Zählen starten"; return; }
+  countVal = 0; showCount(); $("countBtn").textContent = "⏸ Anhalten";
+  countTimer = setInterval(() => {
+    countVal++;
+    if(countVal > 15){ clearInterval(countTimer); countTimer = null; $("countBtn").textContent = "▶ Nochmal zählen"; return; }
+    showCount();
+  }, 1100);
+};
+showCount();
+
+/* --- 4: Zahlen-Spiel --- */
+let gameLamps = [], goal = 0, gameScore = 0, solved = false;
+function newGame(){
+  const n = +$("levelGame").value;
+  gameLamps = buildLamps($("lampsGame"), n, checkGame);
+  let g; do { g = 1 + Math.floor(Math.random() * (2 ** n - 1)); } while(g === goal);
+  goal = g; solved = false; $("goalNum").textContent = goal; $("fbGame").textContent = ""; $("fbGame").className = "feedback"; checkGame();
+}
+function checkGame(){
+  const total = readLamps(gameLamps);
+  $("sumGame").innerHTML = explain(gameLamps);
+  const fb = $("fbGame");
+  if(total === goal){
+    fb.textContent = "🎉 Richtig! " + goal + " ist binär " + bitString(gameLamps).replace(/^0+/, "");
+    fb.className = "feedback good";
+    if(!solved){ solved = true; gameScore++; $("scoreGame").textContent = "Geschafft: " + gameScore; }
+  } else if(total > goal){ fb.textContent = "Zu viel – mach eine Lampe aus."; fb.className = "feedback bad"; }
+  else { fb.textContent = total === 0 ? "" : "Noch zu wenig …"; fb.className = "feedback"; }
+}
+$("nextGame").onclick = newGame; $("levelGame").onchange = newGame;
+newGame();
+
+/* --- 5: Quiz --- */
+let quizRight = 0, quizTotal = 0, quizAnswer = 0, quizDone = false;
+const quizLamps = buildLamps($("lampsQuiz"), 5, null, false);
+function shuffle(a){ for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function newQuiz(){
+  quizDone = false;
+  quizAnswer = 1 + Math.floor(Math.random() * 31);
+  setNumber(quizLamps, quizAnswer);
+  quizLamps.forEach(l => l.querySelector(".bulb").textContent = l.classList.contains("on") ? "1" : "0");
+  $("bitsQuiz").textContent = toBin(quizAnswer, 5);
+  const opts = new Set([quizAnswer]);
+  while(opts.size < 4){ const d = quizAnswer + [-8,-4,-2,-1,1,2,4,8][Math.floor(Math.random() * 8)]; if(d >= 0 && d <= 31) opts.add(d); }
+  const box = $("optQuiz"); box.innerHTML = "";
+  shuffle([...opts]).forEach(o => {
+    const b = document.createElement("button"); b.textContent = o;
+    b.onclick = () => answerQuiz(o, b); box.appendChild(b);
+  });
+  $("fbQuiz").textContent = ""; $("fbQuiz").className = "feedback";
+}
+function answerQuiz(o, btn){
+  if(quizDone) return; quizDone = true; quizTotal++;
+  const parts = quizLamps.filter(l => l.classList.contains("on")).map(l => l.dataset.v).join(" + ");
+  if(o === quizAnswer){ quizRight++; btn.style.background = "var(--good)"; $("fbQuiz").textContent = "✅ Richtig! " + parts + " = " + quizAnswer; $("fbQuiz").className = "feedback good"; }
+  else { btn.style.background = "var(--bad)"; $("fbQuiz").textContent = "Leider nicht. " + parts + " = " + quizAnswer; $("fbQuiz").className = "feedback bad"; }
+  $("scoreQuiz").textContent = `Richtig: ${quizRight} von ${quizTotal}`;
+}
+$("nextQuiz").onclick = newQuiz; newQuiz();
+
+/* --- 6: Buchstaben --- */
+function miniLamps(bits){ return `<div class="minilamps">${[...bits].map(b => `<span class="${b === "1" ? "on" : ""}"></span>`).join("")}</div>`; }
+function renderName(){
+  const out = $("lettersOut"); out.innerHTML = "";
+  for(const ch of $("nameInput").value){
+    const code = ch.charCodeAt(0);
+    if(code < 32 || code > 126) continue; // nur ASCII
+    const bits = toBin(code, 8);
+    const d = document.createElement("div"); d.className = "letter";
+    d.innerHTML = `<div class="ch">${ch === " " ? "␣" : ch.replace(/[<>&"]/g, "")}</div>${miniLamps(bits)}<div class="bits">${bits}</div><div class="num">= ${code}</div>`;
+    out.appendChild(d);
+  }
+}
+$("nameInput").addEventListener("input", renderName); renderName();
+
+/* --- 7: Geheimbotschaft --- */
+const secrets = ["HALLO", "SUPER", "CODE", "KLASSE", "PIZZA", "BIT", "SCHULE"];
+let secret = "";
+function newSecret(){
+  let s; do { s = secrets[Math.floor(Math.random() * secrets.length)]; } while(s === secret);
+  secret = s;
+  $("secretBits").textContent = [...secret].map(c => toBin(c.charCodeAt(0), 8)).join(" ");
+  $("secretGuess").value = ""; $("fbSecret").textContent = ""; $("fbSecret").className = "feedback";
+}
+function checkSecret(){
+  const g = $("secretGuess").value.trim().toUpperCase();
+  const fb = $("fbSecret");
+  if(g === secret){ fb.textContent = "🕵️ Geknackt! Die Botschaft heißt " + secret + "."; fb.className = "feedback good"; }
+  else { fb.textContent = "Noch nicht. Tipp: Der erste Buchstabe ist " + secret[0] + " (" + secret.charCodeAt(0) + ")."; fb.className = "feedback bad"; }
+}
+$("checkSecret").onclick = checkSecret;
+$("secretGuess").addEventListener("keydown", e => { if(e.key === "Enter") checkSecret(); });
+$("newSecret").onclick = newSecret;
+(function buildAZ(){
+  let rows = "";
+  for(let r = 0; r < 13; r++){
+    const a = 65 + r, b = 78 + r;
+    rows += `<tr><td><b>${String.fromCharCode(a)}</b></td><td>${a}</td><td style="width:2rem"></td><td><b>${String.fromCharCode(b)}</b></td><td>${b}</td></tr>`;
+  }
+  $("azTable").innerHTML = rows;
+})();
+newSecret();
+</script>
+</body>
+</html>
